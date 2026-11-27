@@ -1,0 +1,245 @@
+{
+  "entities": {
+    "PersonnelMember": {
+      "title": "PersonnelMember",
+      "description": "Shift personnel member or shift supervisor across shifts A, B, C, and D.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "legacyId": { "type": "string", "description": "Preserved legacy ID from imported JSON" },
+        "fullName": { "type": "string", "description": "Full name of the personnel member" },
+        "personnelCode": { "type": "string", "description": "Employee/personnel badge code" },
+        "role": {
+          "type": "string",
+          "enum": ["SUPERVISOR", "OPERATOR", "TECHNICIAN", "DRIVER", "MEMBER"],
+          "description": "Role within the shift"
+        },
+        "shiftCode": {
+          "type": "string",
+          "enum": ["A", "B", "C", "D"],
+          "description": "Assigned shift (A, B, C, or D)"
+        },
+        "active": { "type": "boolean", "description": "Whether the member is active in shift scoring" },
+        "phone": { "type": "string", "description": "Optional contact phone number" },
+        "attendanceStatus": {
+          "type": "string",
+          "enum": ["PRESENT", "ABSENT", "LEAVE", "MISSION"],
+          "description": "Current shift attendance status recorded by shift supervisor"
+        },
+        "activityNote": { "type": "string", "description": "Optional activity or attendance note recorded by shift supervisor" },
+        "attendanceUpdatedBy": { "type": "string", "description": "Supervisor who recorded attendance" },
+        "attendanceDate": { "type": "string", "description": "Attendance date string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "legacyId", "fullName", "personnelCode", "role", "shiftCode", "active", "createdAt", "updatedAt"]
+    },
+    "EquipmentItem": {
+      "title": "EquipmentItem",
+      "description": "Machinery/equipment asset preserved from legacy fleet data (supports 775+ items).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "legacyId": { "type": "string", "description": "Preserved legacy ID from imported JSON" },
+        "code": { "type": "string", "description": "Unique equipment code" },
+        "name": { "type": "string", "description": "Equipment title or machine name" },
+        "category": { "type": "string", "description": "Machinery category" },
+        "modelName": { "type": "string", "description": "Manufacturer or model" },
+        "shiftCode": {
+          "type": "string",
+          "enum": ["A", "B", "C", "D", "UNASSIGNED"],
+          "description": "Assigned shift or UNASSIGNED"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPERATIONAL", "MAINTENANCE", "OUT_OF_SERVICE", "STANDBY"],
+          "description": "Current operational status"
+        },
+        "location": { "type": "string", "description": "Site or workshop location" },
+        "notes": { "type": "string", "description": "Preserved notes or technical details" },
+        "sparePartsCount": { "type": "integer", "description": "Available spare parts/components count for this machine" },
+        "minSparePartsCount": { "type": "integer", "description": "Minimum recommended spare parts threshold" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "legacyId", "code", "name", "category", "modelName", "shiftCode", "status", "location", "notes", "createdAt", "updatedAt"]
+    },
+    "WorkReport": {
+      "title": "WorkReport",
+      "description": "Shift performance report. Only APPROVED reports are included in member and supervisor scores.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "legacyId": { "type": "string", "description": "Preserved legacy report ID" },
+        "title": { "type": "string", "description": "Report summary title" },
+        "description": { "type": "string", "description": "Detailed report notes" },
+        "shiftCode": {
+          "type": "string",
+          "enum": ["A", "B", "C", "D"],
+          "description": "Shift associated with this report"
+        },
+        "personnelId": { "type": "string", "description": "ID of the personnel member evaluated" },
+        "personnelName": { "type": "string", "description": "Denormalized personnel name" },
+        "equipmentId": { "type": "string", "description": "Optional related equipment ID" },
+        "equipmentCode": { "type": "string", "description": "Optional related equipment code" },
+        "score": { "type": "number", "description": "Report score value (>= 0)" },
+        "approvalStatus": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED"],
+          "description": "Manager approval status; only APPROVED enters score calculation"
+        },
+        "approvedBy": { "type": "string", "description": "Optional manager name who reviewed" },
+        "rejectionReason": { "type": "string", "description": "Optional rejection note" },
+        "reportDate": { "type": "string", "description": "Report date label" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "legacyId", "title", "description", "shiftCode", "personnelId", "personnelName", "equipmentId", "equipmentCode", "score", "approvalStatus", "reportDate", "createdAt", "updatedAt"]
+    },
+    "ObstacleItem": {
+      "title": "ObstacleItem",
+      "description": "Operational obstacle or barrier tracked across shifts and machinery.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "legacyId": { "type": "string", "description": "Preserved legacy obstacle ID" },
+        "title": { "type": "string", "description": "Obstacle headline" },
+        "description": { "type": "string", "description": "Detailed obstacle description" },
+        "shiftCode": {
+          "type": "string",
+          "enum": ["A", "B", "C", "D"],
+          "description": "Shift affected by the obstacle"
+        },
+        "equipmentId": { "type": "string", "description": "Optional affected equipment ID" },
+        "equipmentCode": { "type": "string", "description": "Optional affected equipment code" },
+        "severity": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+          "description": "Obstacle severity level"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "IN_PROGRESS", "RESOLVED"],
+          "description": "Resolution status"
+        },
+        "reportedBy": { "type": "string", "description": "Reporter name" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "legacyId", "title", "description", "shiftCode", "equipmentId", "equipmentCode", "severity", "status", "reportedBy", "createdAt", "updatedAt"]
+    },
+    "SupervisorScoreRecord": {
+      "title": "SupervisorScoreRecord",
+      "description": "Automatically computed supervisor score per shift (A, B, C, D) based on active member counts (including zero-score active members) and manager-approved reports.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "shiftCode": {
+          "type": "string",
+          "enum": ["A", "B", "C", "D"],
+          "description": "Shift code (also matches document ID)"
+        },
+        "supervisorNames": { "type": "string", "description": "Assigned shift supervisor name(s)" },
+        "activeMemberCount": { "type": "integer", "description": "Active non-supervisor members in shift" },
+        "inactiveMemberCount": { "type": "integer", "description": "Inactive non-supervisor members in shift" },
+        "zeroScoreActiveMemberCount": { "type": "integer", "description": "Active members with 0.0 approved score" },
+        "approvedReportCount": { "type": "integer", "description": "Manager-approved reports count in shift" },
+        "pendingReportCount": { "type": "integer", "description": "Pending reports count in shift" },
+        "rejectedReportCount": { "type": "integer", "description": "Rejected reports count in shift" },
+        "totalActiveScore": { "type": "number", "description": "Sum of approved scores of active members" },
+        "supervisorScore": { "type": "number", "description": "Mean score = totalActiveScore / activeMemberCount" },
+        "memberActivityPercent": { "type": "integer", "description": "Percentage of active members in shift (0-100)" },
+        "calculationSignature": { "type": "string", "description": "Deterministic hash/signature of inputs and outputs" },
+        "formulaSummary": { "type": "string", "description": "Human-readable calculation formula summary" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "shiftCode", "supervisorNames", "activeMemberCount", "inactiveMemberCount", "zeroScoreActiveMemberCount", "approvedReportCount", "pendingReportCount", "rejectedReportCount", "totalActiveScore", "supervisorScore", "memberActivityPercent", "calculationSignature", "formulaSummary", "createdAt", "updatedAt"]
+    },
+    "FcmDeviceRegistration": {
+      "title": "FcmDeviceRegistration",
+      "description": "FCM push registration token and subscribed shift notification topics for a user's Android device.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "token": { "type": "string" },
+        "subscribedShifts": { "type": "array", "items": { "type": "string", "enum": ["A", "B", "C", "D"] } },
+        "platform": { "type": "string" },
+        "deviceLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "token", "subscribedShifts", "platform", "deviceLabel", "createdAt", "updatedAt"]
+    },
+    "ReportNotificationEvent": {
+      "title": "ReportNotificationEvent",
+      "description": "Notification dispatch event created when a manager approves or rejects a shift work report for FCM topic delivery.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "reportId": { "type": "string" },
+        "reportTitle": { "type": "string" },
+        "shiftCode": { "type": "string", "enum": ["A", "B", "C", "D"] },
+        "targetTopic": { "type": "string" },
+        "approvalStatus": { "type": "string", "enum": ["APPROVED", "REJECTED"] },
+        "managerName": { "type": "string" },
+        "rejectionReason": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "dispatchState": { "type": "string", "enum": ["QUEUED", "DISPATCHED", "LOCAL_ONLY"] },
+        "readBySupervisor": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "reportId", "reportTitle", "shiftCode", "targetTopic", "approvalStatus", "managerName", "rejectionReason", "recipientName", "dispatchState", "readBySupervisor", "createdAt", "updatedAt"]
+    },
+    "ShiftSettings": {
+      "title": "ShiftSettings",
+      "description": "Per-shift configuration controlled by shift leaders, including daily report submission cap.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "shiftCode": { "type": "string", "enum": ["A", "B", "C", "D"], "description": "Shift identifier matching document ID" },
+        "dailyReportLimit": { "type": "integer", "description": "Maximum allowed daily reports for this shift (1-500)" },
+        "enforceDailyLimit": { "type": "boolean", "description": "Whether the daily report submission cap is enforced" },
+        "updatedBy": { "type": "string", "description": "Shift leader or manager name who updated the limit" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "shiftCode", "dailyReportLimit", "enforceDailyLimit", "updatedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/personnel/{memberId}": {
+      "schema": { "$ref": "#/entities/PersonnelMember" },
+      "description": "User-scoped personnel roster across shifts A, B, C, and D."
+    },
+    "/users/{userId}/equipment/{equipmentId}": {
+      "schema": { "$ref": "#/entities/EquipmentItem" },
+      "description": "User-scoped machinery equipment inventory (supports 775+ assets)."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/WorkReport" },
+      "description": "User-scoped work reports with manager approval status."
+    },
+    "/users/{userId}/obstacles/{obstacleId}": {
+      "schema": { "$ref": "#/entities/ObstacleItem" },
+      "description": "User-scoped operational obstacles and barriers."
+    },
+    "/users/{userId}/supervisor_scores/{shiftId}": {
+      "schema": { "$ref": "#/entities/SupervisorScoreRecord" },
+      "description": "Automatically computed and synced supervisor scores per shift (A, B, C, D)."
+    },
+    "/users/{userId}/fcm_tokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/FcmDeviceRegistration" },
+      "description": "User-scoped FCM device tokens and subscribed shift notification topics."
+    },
+    "/users/{userId}/report_notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/ReportNotificationEvent" },
+      "description": "Instant FCM notification dispatch events for manager report approval or rejection."
+    },
+    "/users/{userId}/shift_settings/{shiftId}": {
+      "schema": { "$ref": "#/entities/ShiftSettings" },
+      "description": "Shift-level settings and daily report limit configuration per shift (A, B, C, D)."
+    }
+  }
+}

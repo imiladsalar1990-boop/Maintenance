@@ -1,0 +1,320 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidShift(shiftCode) {
+      return shiftCode in ['A', 'B', 'C', 'D'];
+    }
+
+    function isValidEquipmentShift(shiftCode) {
+      return shiftCode in ['A', 'B', 'C', 'D', 'UNASSIGNED'];
+    }
+
+    function isValidPersonnel(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.legacyId is string && data.legacyId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.personnelCode is string && data.personnelCode.size() <= 40 &&
+             data.role in ['SUPERVISOR', 'OPERATOR', 'TECHNICIAN', 'DRIVER', 'MEMBER'] &&
+             isValidShift(data.shiftCode) &&
+             data.active is bool &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('attendanceStatus' in data) || data.attendanceStatus in ['PRESENT', 'ABSENT', 'LEAVE', 'MISSION']) &&
+             (!('activityNote' in data) || (data.activityNote is string && data.activityNote.size() <= 200)) &&
+             (!('attendanceUpdatedBy' in data) || (data.attendanceUpdatedBy is string && data.attendanceUpdatedBy.size() <= 100)) &&
+             (!('attendanceDate' in data) || (data.attendanceDate is string && data.attendanceDate.size() <= 40)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEquipment(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.legacyId is string && data.legacyId.size() <= 128 &&
+             data.code is string && data.code.size() >= 1 && data.code.size() <= 60 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+             data.category is string && data.category.size() <= 80 &&
+             data.modelName is string && data.modelName.size() <= 100 &&
+             isValidEquipmentShift(data.shiftCode) &&
+             data.status in ['OPERATIONAL', 'MAINTENANCE', 'OUT_OF_SERVICE', 'STANDBY'] &&
+             data.location is string && data.location.size() <= 120 &&
+             data.notes is string && data.notes.size() <= 500 &&
+             (!('sparePartsCount' in data) || (data.sparePartsCount is int && data.sparePartsCount >= 0 && data.sparePartsCount <= 100000)) &&
+             (!('minSparePartsCount' in data) || (data.minSparePartsCount is int && data.minSparePartsCount >= 0 && data.minSparePartsCount <= 10000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReport(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.legacyId is string && data.legacyId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.description is string && data.description.size() <= 1000 &&
+             isValidShift(data.shiftCode) &&
+             data.personnelId is string && data.personnelId.size() >= 1 && data.personnelId.size() <= 128 &&
+             data.personnelName is string && data.personnelName.size() <= 100 &&
+             data.equipmentId is string && data.equipmentId.size() <= 128 &&
+             data.equipmentCode is string && data.equipmentCode.size() <= 60 &&
+             (data.score is int || data.score is float) && data.score >= 0 && data.score <= 10000 &&
+             data.approvalStatus in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             (!('approvedBy' in data) || (data.approvedBy is string && data.approvedBy.size() <= 100)) &&
+             (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 300)) &&
+             data.reportDate is string && data.reportDate.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidObstacle(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.legacyId is string && data.legacyId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.description is string && data.description.size() <= 1000 &&
+             isValidShift(data.shiftCode) &&
+             data.equipmentId is string && data.equipmentId.size() <= 128 &&
+             data.equipmentCode is string && data.equipmentCode.size() <= 60 &&
+             data.severity in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'] &&
+             data.reportedBy is string && data.reportedBy.size() <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSupervisorScore(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidShift(data.shiftCode) &&
+             data.supervisorNames is string && data.supervisorNames.size() <= 200 &&
+             data.activeMemberCount is int && data.activeMemberCount >= 0 && data.activeMemberCount <= 10000 &&
+             data.inactiveMemberCount is int && data.inactiveMemberCount >= 0 && data.inactiveMemberCount <= 10000 &&
+             data.zeroScoreActiveMemberCount is int && data.zeroScoreActiveMemberCount >= 0 && data.zeroScoreActiveMemberCount <= 10000 &&
+             data.approvedReportCount is int && data.approvedReportCount >= 0 && data.approvedReportCount <= 100000 &&
+             data.pendingReportCount is int && data.pendingReportCount >= 0 && data.pendingReportCount <= 100000 &&
+             data.rejectedReportCount is int && data.rejectedReportCount >= 0 && data.rejectedReportCount <= 100000 &&
+             (data.totalActiveScore is int || data.totalActiveScore is float) && data.totalActiveScore >= 0 && data.totalActiveScore <= 10000000 &&
+             (data.supervisorScore is int || data.supervisorScore is float) && data.supervisorScore >= 0 && data.supervisorScore <= 1000000 &&
+             data.memberActivityPercent is int && data.memberActivityPercent >= 0 && data.memberActivityPercent <= 100 &&
+             data.calculationSignature is string && data.calculationSignature.size() >= 1 && data.calculationSignature.size() <= 300 &&
+             data.formulaSummary is string && data.formulaSummary.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/personnel/{memberId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(memberId);
+      allow create: if isOwner(userId) &&
+                       isValidId(memberId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'legacyId', 'fullName', 'personnelCode', 'role', 'shiftCode', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'legacyId', 'fullName', 'personnelCode', 'role', 'shiftCode', 'active', 'phone', 'attendanceStatus', 'activityNote', 'attendanceUpdatedBy', 'attendanceDate', 'createdAt', 'updatedAt']) &&
+                       isValidPersonnel(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(memberId) &&
+                       isValidPersonnel(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['active', 'attendanceStatus', 'activityNote', 'attendanceUpdatedBy', 'attendanceDate', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['legacyId', 'fullName', 'personnelCode', 'role', 'shiftCode', 'active', 'phone', 'attendanceStatus', 'activityNote', 'attendanceUpdatedBy', 'attendanceDate', 'updatedAt'])
+                       );
+      allow delete: if isOwner(userId) && isValidId(memberId);
+    }
+
+    match /users/{userId}/equipment/{equipmentId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(equipmentId);
+      allow create: if isOwner(userId) &&
+                       isValidId(equipmentId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'legacyId', 'code', 'name', 'category', 'modelName', 'shiftCode', 'status', 'location', 'notes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'legacyId', 'code', 'name', 'category', 'modelName', 'shiftCode', 'status', 'location', 'notes', 'sparePartsCount', 'minSparePartsCount', 'createdAt', 'updatedAt']) &&
+                       isValidEquipment(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(equipmentId) &&
+                       isValidEquipment(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'shiftCode', 'sparePartsCount', 'minSparePartsCount', 'notes', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['legacyId', 'code', 'name', 'category', 'modelName', 'shiftCode', 'status', 'location', 'notes', 'sparePartsCount', 'minSparePartsCount', 'updatedAt'])
+                       );
+      allow delete: if isOwner(userId) && isValidId(equipmentId);
+    }
+
+    match /users/{userId}/reports/{reportId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(reportId);
+      allow create: if isOwner(userId) &&
+                       isValidId(reportId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'legacyId', 'title', 'description', 'shiftCode', 'personnelId', 'personnelName', 'equipmentId', 'equipmentCode', 'score', 'approvalStatus', 'reportDate', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'legacyId', 'title', 'description', 'shiftCode', 'personnelId', 'personnelName', 'equipmentId', 'equipmentCode', 'score', 'approvalStatus', 'approvedBy', 'rejectionReason', 'reportDate', 'createdAt', 'updatedAt']) &&
+                       isValidReport(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(reportId) &&
+                       isValidReport(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['approvalStatus', 'approvedBy', 'rejectionReason', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['legacyId', 'title', 'description', 'shiftCode', 'personnelId', 'personnelName', 'equipmentId', 'equipmentCode', 'score', 'approvalStatus', 'approvedBy', 'rejectionReason', 'reportDate', 'updatedAt'])
+                       );
+      allow delete: if isOwner(userId) && isValidId(reportId);
+    }
+
+    match /users/{userId}/obstacles/{obstacleId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(obstacleId);
+      allow create: if isOwner(userId) &&
+                       isValidId(obstacleId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'legacyId', 'title', 'description', 'shiftCode', 'equipmentId', 'equipmentCode', 'severity', 'status', 'reportedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'legacyId', 'title', 'description', 'shiftCode', 'equipmentId', 'equipmentCode', 'severity', 'status', 'reportedBy', 'createdAt', 'updatedAt']) &&
+                       isValidObstacle(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(obstacleId) &&
+                       isValidObstacle(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['legacyId', 'title', 'description', 'shiftCode', 'equipmentId', 'equipmentCode', 'severity', 'status', 'reportedBy', 'updatedAt'])
+                       );
+      allow delete: if isOwner(userId) && isValidId(obstacleId);
+    }
+
+    match /users/{userId}/supervisor_scores/{shiftId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidShift(shiftId);
+      allow create: if isOwner(userId) &&
+                       isValidShift(shiftId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().shiftCode == shiftId &&
+                       incoming().keys().hasAll(['userId', 'shiftCode', 'supervisorNames', 'activeMemberCount', 'inactiveMemberCount', 'zeroScoreActiveMemberCount', 'approvedReportCount', 'pendingReportCount', 'rejectedReportCount', 'totalActiveScore', 'supervisorScore', 'memberActivityPercent', 'calculationSignature', 'formulaSummary', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'shiftCode', 'supervisorNames', 'activeMemberCount', 'inactiveMemberCount', 'zeroScoreActiveMemberCount', 'approvedReportCount', 'pendingReportCount', 'rejectedReportCount', 'totalActiveScore', 'supervisorScore', 'memberActivityPercent', 'calculationSignature', 'formulaSummary', 'createdAt', 'updatedAt']) &&
+                       isValidSupervisorScore(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidShift(shiftId) &&
+                       isValidSupervisorScore(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().shiftCode == existing().shiftCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['supervisorNames', 'activeMemberCount', 'inactiveMemberCount', 'zeroScoreActiveMemberCount', 'approvedReportCount', 'pendingReportCount', 'rejectedReportCount', 'totalActiveScore', 'supervisorScore', 'memberActivityPercent', 'calculationSignature', 'formulaSummary', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidShift(shiftId);
+    }
+
+    function isValidFcmRegistration(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.token is string && data.token.size() >= 1 && data.token.size() <= 512 &&
+             data.subscribedShifts is list && data.subscribedShifts.size() <= 4 &&
+             data.platform == 'android' &&
+             data.deviceLabel is string && data.deviceLabel.size() <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReportNotification(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.reportId is string && data.reportId.size() >= 1 && data.reportId.size() <= 128 &&
+             data.reportTitle is string && data.reportTitle.size() >= 1 && data.reportTitle.size() <= 140 &&
+             isValidShift(data.shiftCode) &&
+             data.targetTopic is string && data.targetTopic.size() >= 1 && data.targetTopic.size() <= 60 &&
+             data.approvalStatus in ['APPROVED', 'REJECTED'] &&
+             data.managerName is string && data.managerName.size() <= 100 &&
+             data.rejectionReason is string && data.rejectionReason.size() <= 300 &&
+             data.recipientName is string && data.recipientName.size() <= 100 &&
+             data.dispatchState in ['QUEUED', 'DISPATCHED', 'LOCAL_ONLY'] &&
+             data.readBySupervisor is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/fcm_tokens/{tokenId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(tokenId);
+      allow create: if isOwner(userId) &&
+                       isValidId(tokenId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'token', 'subscribedShifts', 'platform', 'deviceLabel', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'token', 'subscribedShifts', 'platform', 'deviceLabel', 'createdAt', 'updatedAt']) &&
+                       isValidFcmRegistration(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(tokenId) &&
+                       isValidFcmRegistration(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['token', 'subscribedShifts', 'platform', 'deviceLabel', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(tokenId);
+    }
+
+    match /users/{userId}/report_notifications/{notificationId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(notificationId);
+      allow create: if isOwner(userId) &&
+                       isValidId(notificationId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'reportId', 'reportTitle', 'shiftCode', 'targetTopic', 'approvalStatus', 'managerName', 'rejectionReason', 'recipientName', 'dispatchState', 'readBySupervisor', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'reportId', 'reportTitle', 'shiftCode', 'targetTopic', 'approvalStatus', 'managerName', 'rejectionReason', 'recipientName', 'dispatchState', 'readBySupervisor', 'createdAt', 'updatedAt']) &&
+                       isValidReportNotification(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(notificationId) &&
+                       isValidReportNotification(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['readBySupervisor', 'dispatchState', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(notificationId);
+    }
+
+    function isValidShiftSettings(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidShift(data.shiftCode) &&
+             data.dailyReportLimit is int && data.dailyReportLimit >= 1 && data.dailyReportLimit <= 500 &&
+             data.enforceDailyLimit is bool &&
+             data.updatedBy is string && data.updatedBy.size() <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/shift_settings/{shiftId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidShift(shiftId);
+      allow create: if isOwner(userId) &&
+                       isValidShift(shiftId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().shiftCode == shiftId &&
+                       incoming().keys().hasAll(['userId', 'shiftCode', 'dailyReportLimit', 'enforceDailyLimit', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'shiftCode', 'dailyReportLimit', 'enforceDailyLimit', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       isValidShiftSettings(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidShift(shiftId) &&
+                       isValidShiftSettings(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().shiftCode == existing().shiftCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['dailyReportLimit', 'enforceDailyLimit', 'updatedBy', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidShift(shiftId);
+    }
+  }
+}

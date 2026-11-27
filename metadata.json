@@ -1,0 +1,6 @@
+{
+  "name": "ماشینری",
+  "description": "مدیریت ناوگان ماشینری، چهار شیفت A/B/C/D، محاسبه امتیاز سرشیفت از اعضای فعال و گزارش‌های تأییدشده مدیر، تجهیزات و موانع",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
